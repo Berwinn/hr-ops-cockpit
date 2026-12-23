@@ -498,5 +498,7 @@ def export_csv(table_name):
 
 
 if __name__ == "__main__":
-    print("Starting Unified HR & Facility Ops Cockpit at http://127.0.0.1:5050")
-    app.run(host="127.0.0.1", port=5050, debug=False)
+    port = int(os.environ.get("PORT", 5050))
+    host = "0.0.0.0" if os.environ.get("PORT") else "127.0.0.1"
+    print(f"Starting Unified HR & Facility Ops Cockpit at http://{host}:{port}")
+    app.run(host=host, port=port, debug=False)
