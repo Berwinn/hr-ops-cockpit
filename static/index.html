@@ -1,0 +1,926 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HR & Facility Ops Cockpit</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Noto Sans Thai', 'Inter', system-ui, sans-serif; }
+    .tab-active { border-bottom: 2px solid #ee4d2d; color: #ee4d2d; font-weight: 600; }
+    .icon { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen">
+
+  <!-- LOGIN OVERLAY -->
+  <div id="login-screen" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-7 space-y-5 relative border border-slate-100">
+      <button onclick="toggleLanguage()" class="absolute top-5 right-5 px-2.5 py-1 rounded-md border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50" id="login-lang-btn">EN</button>
+
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-[#ee4d2d] text-white flex items-center justify-center font-bold text-base tracking-tight">HR</div>
+        <div>
+          <h2 class="text-base font-bold text-slate-900" data-i18n="appTitle">HR & Facility Cockpit</h2>
+          <p class="text-xs text-slate-500" data-i18n="loginSub">เข้าสู่ระบบจัดการงานออฟฟิศและ HR</p>
+        </div>
+      </div>
+
+      <form id="login-form" class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1" data-i18n="emailLabel">อีเมล</label>
+          <input id="login-email" type="email" required value="pimchanok@company.co.th"
+            class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:border-[#ee4d2d]" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1" data-i18n="pwLabel">รหัสผ่าน</label>
+          <input id="login-pw" type="password" required value="demo1234"
+            class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:border-[#ee4d2d]" />
+        </div>
+        <div id="login-error" class="hidden text-xs text-red-600 bg-red-50 border border-red-200 rounded-lg p-2.5"></div>
+        <button type="submit" class="w-full py-2.5 rounded-lg bg-[#ee4d2d] hover:bg-[#d73d1f] text-white font-semibold text-sm transition" data-i18n="loginBtn">
+          เข้าสู่ระบบ
+        </button>
+      </form>
+
+      <div class="pt-3 border-t border-slate-100">
+        <p class="text-[11px] text-slate-400 mb-2" data-i18n="quickDemo">บัญชีทดลอง (รหัส: demo1234)</p>
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="fillDemo('pimchanok@company.co.th')" class="px-3 py-2 rounded-lg border border-orange-200 bg-orange-50 hover:bg-orange-100 text-xs font-semibold text-[#ee4d2d]" data-i18n="demoAdmin">แอดมิน HR Ops</button>
+          <button onclick="fillDemo('nattapong@company.co.th')" class="px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-semibold text-slate-700" data-i18n="demoEmp">พนักงานทั่วไป</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- AI API KEY MODAL -->
+  <div id="ai-modal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-bold text-slate-900" data-i18n="aiModalTitle">เชื่อมต่อ Gemini API (ฟรี)</h3>
+        <button onclick="closeAiModal()" class="text-slate-400 hover:text-slate-600 text-lg">&times;</button>
+      </div>
+      <p class="text-xs text-slate-500 leading-relaxed" data-i18n="aiModalDesc">
+        รับคีย์ฟรีที่ <a href="https://aistudio.google.com/apikey" target="_blank" class="text-[#ee4d2d] underline font-semibold">Google AI Studio</a> (หากไม่ใส่ ระบบทำงานแบบ Offline อัตโนมัติ)
+      </p>
+      <input id="ai-key-input" type="password" placeholder="AIzaSy..." class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+      <div id="ai-key-status" class="hidden text-xs rounded-lg p-2.5"></div>
+      <div class="flex justify-end gap-2">
+        <button onclick="saveAiKey(true)" class="px-3 py-2 rounded-lg border border-slate-300 text-xs font-medium text-slate-600 hover:bg-slate-50" data-i18n="clearKeyBtn">ใช้ Offline</button>
+        <button onclick="saveAiKey(false)" class="px-4 py-2 rounded-lg bg-[#ee4d2d] hover:bg-[#d73d1f] text-white text-xs font-semibold" data-i18n="saveKeyBtn">บันทึกและทดสอบ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- EXECUTIVE REPORT MODAL -->
+  <div id="report-modal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full p-6 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div>
+          <h3 class="text-sm font-bold text-slate-900" data-i18n="reportModalTitle">รายงานผู้บริหารประจำสัปดาห์</h3>
+          <p id="report-mode" class="text-[11px] text-slate-400"></p>
+        </div>
+        <button onclick="closeReportModal()" class="text-slate-400 hover:text-slate-600 text-lg">&times;</button>
+      </div>
+      <pre id="report-body" class="whitespace-pre-wrap text-xs text-slate-700 bg-slate-50 border border-slate-200 rounded-xl p-4 leading-relaxed font-sans"></pre>
+      <div class="flex justify-end gap-2">
+        <button onclick="copyReport()" class="px-3.5 py-2 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50" data-i18n="copyBtn">คัดลอก</button>
+        <button onclick="window.print()" class="px-3.5 py-2 rounded-lg bg-[#ee4d2d] text-white text-xs font-semibold hover:bg-[#d73d1f]" data-i18n="printBtn">พิมพ์ / PDF</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN APP SHELL -->
+  <div id="app-shell" class="hidden">
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-20">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-3">
+          <div class="w-8 h-8 rounded-lg bg-[#ee4d2d] text-white flex items-center justify-center font-bold text-sm">HR</div>
+          <div>
+            <h1 class="text-sm font-bold text-slate-900 leading-tight" data-i18n="appTitle">HR & Facility Cockpit</h1>
+            <p class="text-[11px] text-slate-500" data-i18n="appSub">อาคาร • พนักงาน • ระบบอัตโนมัติ</p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="toggleLanguage()" id="nav-lang-btn" class="px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50">EN</button>
+
+          <button onclick="openAiModal()" class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium text-slate-700 flex items-center gap-1.5">
+            <span id="ai-dot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+            <span data-i18n="aiKeyBtn">AI Key</span>
+          </button>
+
+          <button onclick="runEscalationBot()" class="px-3 py-1.5 rounded-lg bg-[#ee4d2d] hover:bg-[#d73d1f] text-white text-xs font-semibold flex items-center gap-1.5 transition">
+            <svg class="icon" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+            <span data-i18n="runBotBtn">ตามงานเกินเวลา</span>
+          </button>
+
+          <div class="relative group">
+            <button class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium text-slate-700 flex items-center gap-1">
+              <svg class="icon" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              <span data-i18n="exportBtn">CSV (BI)</span>
+            </button>
+            <div class="hidden group-hover:block absolute right-0 mt-1 w-44 bg-white border border-slate-200 rounded-lg shadow-lg py-1 z-30">
+              <a href="/api/export/tickets" class="block px-3.5 py-1.5 text-xs hover:bg-slate-50">tickets.csv</a>
+              <a href="/api/export/room_bookings" class="block px-3.5 py-1.5 text-xs hover:bg-slate-50">room_bookings.csv</a>
+              <a href="/api/export/attendance_logs" class="block px-3.5 py-1.5 text-xs hover:bg-slate-50">attendance_logs.csv</a>
+              <a href="/api/export/parking_slots" class="block px-3.5 py-1.5 text-xs hover:bg-slate-50">parking_slots.csv</a>
+              <a href="/api/export/pantry_inventory" class="block px-3.5 py-1.5 text-xs hover:bg-slate-50">pantry_inventory.csv</a>
+              <a href="/api/export/employees" class="block px-3.5 py-1.5 text-xs hover:bg-slate-50">employees.csv</a>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2 pl-2 border-l border-slate-200">
+            <div class="text-right hidden sm:block">
+              <div id="user-name" class="text-xs font-bold text-slate-800">--</div>
+              <div id="user-role" class="text-[10px] text-slate-400">--</div>
+            </div>
+            <button onclick="logout()" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-medium text-slate-600" data-i18n="logoutBtn">ออก</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs (Zero Emojis — Unified SVG Icons) -->
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex gap-6 text-xs sm:text-sm border-t border-slate-100 overflow-x-auto">
+        <button onclick="switchTab('dashboard')" id="tab-dashboard" class="py-3 tab-active flex items-center gap-1.5 whitespace-nowrap">
+          <svg class="icon" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>
+          <span data-i18n="tabDash">ภาพรวม</span>
+        </button>
+        <button onclick="switchTab('tickets')" id="tab-tickets" class="py-3 text-slate-500 hover:text-slate-800 flex items-center gap-1.5 whitespace-nowrap">
+          <svg class="icon" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+          <span data-i18n="tabTickets">แจ้งเรื่อง</span>
+        </button>
+        <button onclick="switchTab('office')" id="tab-office" class="py-3 text-slate-500 hover:text-slate-800 flex items-center gap-1.5 whitespace-nowrap">
+          <svg class="icon" viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="9" y1="6" x2="9" y2="6.01"/><line x1="15" y1="6" x2="15" y2="6.01"/><line x1="9" y1="10" x2="9" y2="10.01"/><line x1="15" y1="10" x2="15" y2="10.01"/><path d="M9 22v-4h6v4"/></svg>
+          <span data-i18n="tabOffice">ออฟฟิศ</span>
+        </button>
+        <button onclick="switchTab('ai')" id="tab-ai" class="py-3 text-slate-500 hover:text-slate-800 flex items-center gap-1.5 whitespace-nowrap">
+          <svg class="icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <span data-i18n="tabAi">ถามข้อมูล AI</span>
+        </button>
+        <button onclick="switchTab('sop')" id="tab-sop" class="py-3 text-slate-500 hover:text-slate-800 flex items-center gap-1.5 whitespace-nowrap">
+          <svg class="icon" viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+          <span data-i18n="tabSop">คู่มือ SOP</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+      <!-- TAB 1: OVERVIEW -->
+      <section id="view-dashboard" class="space-y-5">
+        <!-- Top Impact Bar (Infographic Strip) -->
+        <div class="bg-slate-900 text-white rounded-xl p-4 sm:px-6 flex flex-wrap items-center justify-between gap-4">
+          <div class="flex items-center gap-6">
+            <div>
+              <p class="text-[11px] text-slate-400 uppercase tracking-wider" data-i18n="hoursSavedLabel">เวลาที่ประหยัดได้</p>
+              <p class="text-xl font-bold text-[#ff7357]"><span id="kpi-hours">--</span> <span class="text-xs font-normal text-slate-300" data-i18n="hrsWeek">ชม./สัปดาห์</span></p>
+            </div>
+            <div class="h-8 w-px bg-slate-700 hidden sm:block"></div>
+            <div class="hidden sm:block">
+              <p class="text-[11px] text-slate-400 uppercase tracking-wider" data-i18n="parkingSummaryLabel">ที่จอดรถใช้งาน</p>
+              <p class="text-xl font-bold"><span id="kpi-parking">--/--</span></p>
+            </div>
+            <div class="h-8 w-px bg-slate-700 hidden sm:block"></div>
+            <div class="hidden sm:block">
+              <p class="text-[11px] text-slate-400 uppercase tracking-wider" data-i18n="pantryAlertLabel">Pantry ใกล้หมด</p>
+              <p class="text-xl font-bold text-amber-400" id="kpi-pantry-low">0</p>
+            </div>
+          </div>
+          <button onclick="openExecutiveReport()" class="px-4 py-2 rounded-lg bg-[#ee4d2d] hover:bg-[#d73d1f] text-white text-xs font-semibold flex items-center gap-1.5 transition">
+            <svg class="icon" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+            <span data-i18n="genReportBtn">สรุปรายงานผู้บริหาร</span>
+          </button>
+        </div>
+
+        <!-- 4 Clean KPI Cards -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="bg-white p-4 rounded-xl border border-slate-200">
+            <p class="text-xs text-slate-500" data-i18n="kpiSla">ปิดงานทันเวลา (SLA)</p>
+            <p id="kpi-sla" class="text-2xl font-bold text-emerald-600 mt-1">--%</p>
+            <div class="w-full bg-slate-100 h-1.5 rounded-full mt-2"><div id="bar-sla" class="bg-emerald-500 h-1.5 rounded-full" style="width:0%"></div></div>
+          </div>
+          <div class="bg-white p-4 rounded-xl border border-slate-200">
+            <p class="text-xs text-slate-500" data-i18n="kpiActive">งานค้าง / เกินกำหนด</p>
+            <p class="text-2xl font-bold text-slate-900 mt-1"><span id="kpi-active">--</span> <span class="text-sm font-semibold text-[#ee4d2d]">/ <span id="kpi-overdue">0</span></span></p>
+            <p class="text-[11px] text-slate-400 mt-1" data-i18n="kpiActiveSub">อาคาร • HR • Pantry</p>
+          </div>
+          <div class="bg-white p-4 rounded-xl border border-slate-200">
+            <p class="text-xs text-slate-500" data-i18n="kpiRes">เวลาปิดงานเฉลี่ย</p>
+            <p id="kpi-res-time" class="text-2xl font-bold text-slate-900 mt-1">--</p>
+            <p class="text-[11px] text-slate-400 mt-1" data-i18n="kpiResSub">คัดแยกอัตโนมัติ</p>
+          </div>
+          <div class="bg-white p-4 rounded-xl border border-slate-200">
+            <p class="text-xs text-slate-500" data-i18n="kpiUtil">การใช้ห้องประชุม</p>
+            <p id="kpi-room-util" class="text-2xl font-bold text-[#ee4d2d] mt-1">--%</p>
+            <div class="w-full bg-slate-100 h-1.5 rounded-full mt-2"><div id="bar-util" class="bg-[#ee4d2d] h-1.5 rounded-full" style="width:0%"></div></div>
+          </div>
+        </div>
+
+        <!-- Concise Insights -->
+        <div class="bg-orange-50/70 border border-orange-200 rounded-xl p-4">
+          <p class="text-xs font-bold text-[#ee4d2d] uppercase tracking-wider mb-1.5" data-i18n="insightsTitle">สรุปประเด็นสำคัญ</p>
+          <ul id="insights-list" class="space-y-1 text-xs sm:text-sm text-slate-700 list-disc list-inside"></ul>
+        </div>
+
+        <!-- 2 Infographic Charts -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <div class="bg-white p-5 rounded-xl border border-slate-200">
+            <h3 class="text-xs font-bold text-slate-700 uppercase tracking-wider mb-3" data-i18n="chartRoomTitle">การใช้ห้องประชุม (%) ตามขนาด</h3>
+            <canvas id="roomUtilChart" height="175"></canvas>
+          </div>
+          <div class="bg-white p-5 rounded-xl border border-slate-200">
+            <h3 class="text-xs font-bold text-slate-700 uppercase tracking-wider mb-3" data-i18n="chartAttTitle">อัตราเข้าออฟฟิศ (%) จันทร์–ศุกร์</h3>
+            <canvas id="attChart" height="175"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: SERVICE DESK -->
+      <section id="view-tickets" class="hidden grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <div class="bg-white p-5 rounded-xl border border-slate-200 h-fit">
+          <h2 class="text-sm font-bold text-slate-900 mb-3" data-i18n="newTicketTitle">แจ้งเรื่องใหม่</h2>
+          <form id="ticket-form" class="space-y-3">
+            <select id="t-emp" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs"></select>
+            <input id="t-title" type="text" required placeholder="หัวข้อ เช่น แอร์รั่วชั้น 14 ด่วน"
+              class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" oninput="previewTriage()" />
+            <textarea id="t-desc" rows="3" placeholder="รายละเอียดเพิ่มเติม..."
+              class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" oninput="previewTriage()"></textarea>
+            <div id="triage-box" class="hidden bg-orange-50 border border-orange-200 rounded-lg p-2.5 text-xs text-[#ee4d2d] font-medium">
+              <span data-i18n="triagePreviewTitle">AI จ่ายงาน:</span> <span id="triage-text" class="text-slate-800"></span>
+            </div>
+            <button type="submit" class="w-full py-2.5 rounded-lg bg-[#ee4d2d] hover:bg-[#d73d1f] text-white font-semibold text-xs" data-i18n="submitTicketBtn">ส่งคำร้อง</button>
+          </form>
+        </div>
+
+        <div class="lg:col-span-2 bg-white p-5 rounded-xl border border-slate-200">
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <h2 class="text-sm font-bold text-slate-900" data-i18n="allTicketsTitle">รายการคำร้อง</h2>
+            <div class="flex gap-2">
+              <select id="filter-status" onchange="loadTickets()" class="rounded-lg border border-slate-200 px-2.5 py-1 text-xs">
+                <option value="" data-i18n="allStatus">ทุกสถานะ</option>
+                <option value="Escalated">Escalated</option><option value="Open">Open</option>
+                <option value="In Progress">In Progress</option><option value="Resolved">Resolved</option>
+              </select>
+              <select id="filter-cat" onchange="loadTickets()" class="rounded-lg border border-slate-200 px-2.5 py-1 text-xs">
+                <option value="" data-i18n="allCat">ทุกหมวด</option>
+                <option value="Facility">Facility</option><option value="People Services">People Services</option><option value="GA & Pantry">GA & Pantry</option>
+              </select>
+            </div>
+          </div>
+          <div class="overflow-x-auto max-h-[500px] overflow-y-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-slate-50 text-slate-500 border-b sticky top-0">
+                <tr>
+                  <th class="py-2 px-3" data-i18n="colTitle">หัวข้อ</th>
+                  <th class="py-2 px-3" data-i18n="colCat">หมวด</th>
+                  <th class="py-2 px-3" data-i18n="colPrio">ระดับ</th>
+                  <th class="py-2 px-3" data-i18n="colStatus">สถานะ</th>
+                  <th class="py-2 px-3" data-i18n="colAct">จัดการ</th>
+                </tr>
+              </thead>
+              <tbody id="tickets-tbody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: OFFICE OPS (ROOMS + ATTENDANCE + PARKING + PANTRY) -->
+      <section id="view-office" class="hidden space-y-5">
+        <!-- Row 1: Attendance Check-in + Parking Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+          <!-- Hybrid Attendance -->
+          <div class="bg-white p-5 rounded-xl border border-slate-200 space-y-3">
+            <h2 class="text-sm font-bold text-slate-900" data-i18n="attTitle">ลงเวลาเข้างานวันนี้</h2>
+            <div class="grid grid-cols-2 gap-2">
+              <button onclick="checkin('On-Site')" class="py-2.5 rounded-lg bg-[#ee4d2d] hover:bg-[#d73d1f] text-white text-xs font-semibold" data-i18n="btnOnsite">เข้าออฟฟิศ</button>
+              <button onclick="checkin('WFH')" class="py-2.5 rounded-lg border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-semibold" data-i18n="btnWfh">ทำงานที่บ้าน (WFH)</button>
+            </div>
+            <div id="today-att-list" class="space-y-1.5 max-h-44 overflow-y-auto pt-1 text-xs"></div>
+          </div>
+
+          <!-- Parking Grid -->
+          <div class="lg:col-span-2 bg-white p-5 rounded-xl border border-slate-200">
+            <div class="flex items-center justify-between mb-3">
+              <h2 class="text-sm font-bold text-slate-900" data-i18n="parkingTitle">ที่จอดรถ (คลิกเพื่อจอง / คืนช่อง)</h2>
+              <div class="flex items-center gap-3 text-[11px] text-slate-500">
+                <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-500 inline-block"></span><span data-i18n="avail">ว่าง</span></span>
+                <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-slate-800 inline-block"></span><span data-i18n="occ">ไม่ว่าง</span></span>
+              </div>
+            </div>
+            <div id="parking-grid" class="grid grid-cols-3 sm:grid-cols-6 gap-2"></div>
+          </div>
+        </div>
+
+        <!-- Row 2: Pantry Auto-Restock + Meeting Room Booking -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <!-- Pantry Stock -->
+          <div class="bg-white p-5 rounded-xl border border-slate-200">
+            <div class="flex items-center justify-between mb-3">
+              <h2 class="text-sm font-bold text-slate-900" data-i18n="pantryTitle">สต็อก Pantry (ต่ำกว่า 20% เปิดใบเบิกอัตโนมัติ)</h2>
+            </div>
+            <div id="pantry-list" class="space-y-3"></div>
+          </div>
+
+          <!-- Room Booking -->
+          <div class="bg-white p-5 rounded-xl border border-slate-200 space-y-3">
+            <h2 class="text-sm font-bold text-slate-900" data-i18n="bookRoomTitle">จองห้องประชุม</h2>
+            <form id="booking-form" class="grid grid-cols-2 gap-2.5">
+              <select id="b-room" class="col-span-2 rounded-lg border border-slate-300 px-3 py-2 text-xs"></select>
+              <input id="b-date" type="date" class="rounded-lg border border-slate-300 px-3 py-1.5 text-xs" onchange="loadBookings()" />
+              <select id="b-hour" class="rounded-lg border border-slate-300 px-3 py-1.5 text-xs">
+                <option value="9">09:00</option><option value="10" selected>10:00</option>
+                <option value="11">11:00</option><option value="13">13:00</option>
+                <option value="14">14:00</option><option value="15">15:00</option><option value="16">16:00</option>
+              </select>
+              <input id="b-title" type="text" value="HR Ops Sync" required class="rounded-lg border border-slate-300 px-3 py-1.5 text-xs" />
+              <button type="submit" class="rounded-lg bg-[#ee4d2d] hover:bg-[#d73d1f] text-white font-semibold text-xs py-1.5" data-i18n="confirmBookBtn">จองห้อง</button>
+            </form>
+            <div id="booking-conflict" class="hidden bg-amber-50 border border-amber-300 rounded-lg p-2.5 text-xs text-amber-900"></div>
+            <div id="bookings-list" class="space-y-1.5 max-h-40 overflow-y-auto text-xs pt-1"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: ASK DATA (TEXT-TO-SQL) + AI SOP + LOGS -->
+      <section id="view-ai" class="hidden space-y-5">
+        <!-- Ask Data (Text-to-SQL) -->
+        <div class="bg-white p-5 rounded-xl border border-slate-200 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-bold text-slate-900" data-i18n="askDataTitle">ถามข้อมูลด้วย AI (แปลงเป็น SQL อัตโนมัติ)</h2>
+              <p class="text-[11px] text-slate-500" data-i18n="askDataSub">พิมพ์คำถามธรรมดา ระบบสร้าง SQL ดึงจากฐานข้อมูลจริงทันที</p>
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              <button onclick="runAskData(lang==='th' ? 'แผนกไหนส่งคำร้องเยอะสุด?' : 'Which department has the most tickets?')" class="px-2.5 py-1 rounded-full bg-slate-100 hover:bg-orange-50 hover:text-[#ee4d2d] text-xs" data-i18n="dq1">แผนกไหนแจ้งเยอะสุด</button>
+              <button onclick="runAskData(lang==='th' ? 'วันไหนคนเข้าออฟฟิศเยอะสุด?' : 'Which weekday has highest on-site attendance?')" class="px-2.5 py-1 rounded-full bg-slate-100 hover:bg-orange-50 hover:text-[#ee4d2d] text-xs" data-i18n="dq2">วันไหนคนเข้าเยอะสุด</button>
+              <button onclick="runAskData(lang==='th' ? 'ห้องประชุมไหนถูกจองบ่อยสุด?' : 'Most booked meeting rooms?')" class="px-2.5 py-1 rounded-full bg-slate-100 hover:bg-orange-50 hover:text-[#ee4d2d] text-xs" data-i18n="dq3">ห้องไหนเต็มบ่อยสุด</button>
+              <button onclick="runAskData(lang==='th' ? 'เช็กสต็อก Pantry ตอนนี้' : 'Check pantry stock levels')" class="px-2.5 py-1 rounded-full bg-slate-100 hover:bg-orange-50 hover:text-[#ee4d2d] text-xs" data-i18n="dq4">สต็อก Pantry</button>
+            </div>
+          </div>
+
+          <form id="ask-data-form" class="flex gap-2">
+            <input id="ask-data-input" type="text" required placeholder="พิมพ์คำถามข้อมูล เช่น แผนกไหนแจ้งซ่อมเยอะสุด..." class="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+            <button type="submit" class="px-5 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold" data-i18n="askBtn">ค้นหา</button>
+          </form>
+
+          <div id="ask-data-result" class="hidden space-y-2.5 pt-1">
+            <div class="flex items-center justify-between text-xs">
+              <span id="ask-data-summary" class="font-semibold text-slate-800"></span>
+              <span id="ask-data-mode" class="text-[11px] px-2 py-0.5 rounded bg-orange-50 text-[#ee4d2d] font-medium"></span>
+            </div>
+            <pre id="ask-data-sql" class="bg-slate-900 text-emerald-400 text-[11px] p-3 rounded-lg overflow-x-auto"></pre>
+            <div class="overflow-x-auto border border-slate-200 rounded-lg">
+              <table class="w-full text-left text-xs">
+                <thead id="ask-data-thead" class="bg-slate-50 text-slate-500 border-b"></thead>
+                <tbody id="ask-data-tbody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bottom Row: SOP Chat + Automation Audit Log -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <div class="bg-white p-5 rounded-xl border border-slate-200 flex flex-col h-[420px]">
+            <h2 class="text-sm font-bold text-slate-900 mb-2" data-i18n="aiChatTitle">ถามคู่มือ SOP</h2>
+            <div class="flex flex-wrap gap-1.5 mb-2.5">
+              <button onclick="askQuick(lang==='th' ? 'งานด่วนใช้เวลาแก้กี่ชั่วโมง?' : 'SLA for Critical tickets?')" class="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 rounded-full text-xs" data-i18n="q1">เวลาแก้ปัญหา SLA</button>
+              <button onclick="askQuick(lang==='th' ? 'กติกาจองห้องประชุม' : 'Meeting room policy')" class="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 rounded-full text-xs" data-i18n="q2">กติกาห้องประชุม</button>
+            </div>
+            <div id="chat-box" class="flex-1 overflow-y-auto space-y-2 p-3 bg-slate-50 rounded-lg border border-slate-200 text-xs"></div>
+            <form id="chat-form" class="mt-2.5 flex gap-2">
+              <input id="chat-input" type="text" required placeholder="พิมพ์คำถาม SOP..." class="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-xs" />
+              <button type="submit" class="px-4 py-2 rounded-lg bg-[#ee4d2d] text-white text-xs font-semibold" data-i18n="sendBtn">ส่ง</button>
+            </form>
+          </div>
+
+          <div class="bg-white p-5 rounded-xl border border-slate-200 flex flex-col h-[420px]">
+            <div class="flex items-center justify-between mb-2.5">
+              <h2 class="text-sm font-bold text-slate-900" data-i18n="logsTitle">ประวัติการทำงานอัตโนมัติ</h2>
+              <button onclick="loadLogs()" class="text-xs text-[#ee4d2d] hover:underline" data-i18n="refreshBtn">รีเฟรช</button>
+            </div>
+            <div id="logs-list" class="flex-1 overflow-y-auto space-y-2 text-xs"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 5: SOP & VISUAL WORKFLOW INFOGRAPHIC -->
+      <section id="view-sop" class="hidden space-y-5">
+        <div class="bg-white p-6 rounded-xl border border-slate-200">
+          <h2 class="text-sm font-bold text-slate-900 mb-1" data-i18n="sopFlowTitle">ขั้นตอนการทำงานและระบบส่งต่ออัตโนมัติ (Escalation Workflow)</h2>
+          <p class="text-xs text-slate-500 mb-5" data-i18n="sopFlowSub">ผังมาตรฐานการจัดการคำร้องตั้งแต่วินาทีแรกจนปิดงาน</p>
+
+          <!-- Clean Monochrome + Coral SVG Infographic -->
+          <div class="overflow-x-auto">
+            <svg viewBox="0 0 880 150" class="w-full min-w-[680px] h-auto">
+              <defs>
+                <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#94a3b8" />
+                </marker>
+              </defs>
+              <!-- Step 1 -->
+              <rect x="10" y="35" width="145" height="75" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+              <circle cx="32" cy="57" r="10" fill="#0f172a"/><text x="32" y="61" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">1</text>
+              <text x="50" y="61" fill="#0f172a" font-size="12" font-weight="700">แจ้งเรื่อง</text>
+              <text x="22" y="88" fill="#64748b" font-size="10.5">อาคาร / HR / Pantry</text>
+              <line x1="155" y1="72" x2="185" y2="72" stroke="#94a3b8" stroke-width="1.8" marker-end="url(#arrow)"/>
+
+              <!-- Step 2 -->
+              <rect x="190" y="35" width="150" height="75" rx="12" fill="#fff7ed" stroke="#ee4d2d" stroke-width="1.5"/>
+              <circle cx="212" cy="57" r="10" fill="#ee4d2d"/><text x="212" y="61" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">2</text>
+              <text x="230" y="61" fill="#ee4d2d" font-size="12" font-weight="700">AI คัดแยกงาน</text>
+              <text x="202" y="88" fill="#64748b" font-size="10.5">จ่ายทีม + ตั้งเวลา SLA</text>
+              <line x1="340" y1="72" x2="370" y2="72" stroke="#94a3b8" stroke-width="1.8" marker-end="url(#arrow)"/>
+
+              <!-- Step 3 -->
+              <rect x="375" y="35" width="145" height="75" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+              <circle cx="397" cy="57" r="10" fill="#0f172a"/><text x="397" y="61" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">3</text>
+              <text x="415" y="61" fill="#0f172a" font-size="12" font-weight="700">ทีมดำเนินการ</text>
+              <text x="387" y="88" fill="#64748b" font-size="10.5">ตรวจจับเวลาอัตโนมัติ</text>
+              <line x1="520" y1="55" x2="555" y2="35" stroke="#10b981" stroke-width="1.8" marker-end="url(#arrow)"/>
+              <line x1="520" y1="90" x2="555" y2="110" stroke="#ee4d2d" stroke-width="1.8" marker-end="url(#arrow)"/>
+
+              <!-- Branch A: On-time -->
+              <rect x="560" y="10" width="150" height="52" rx="10" fill="#ecfdf5" stroke="#10b981" stroke-width="1.5"/>
+              <text x="575" y="33" fill="#065f46" font-size="11.5" font-weight="700">ทันเวลา (On-Time)</text>
+              <text x="575" y="49" fill="#047857" font-size="10">ปิดงาน + บันทึกสถิติ</text>
+
+              <!-- Branch B: Overdue -->
+              <rect x="560" y="85" width="150" height="52" rx="10" fill="#fef2f2" stroke="#ee4d2d" stroke-width="1.5"/>
+              <text x="575" y="108" fill="#b91c1c" font-size="11.5" font-weight="700">เกินกำหนด (SLA Breach)</text>
+              <text x="575" y="124" fill="#dc2626" font-size="10">บอทส่งต่อหัวหน้า + แจ้งเตือน</text>
+
+              <line x1="710" y1="36" x2="740" y2="62" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arrow)"/>
+              <line x1="710" y1="111" x2="740" y2="85" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+              <!-- Step 4: Executive BI -->
+              <rect x="745" y="38" width="125" height="70" rx="12" fill="#0f172a"/>
+              <text x="762" y="67" fill="#fff" font-size="12" font-weight="700">Executive BI</text>
+              <text x="762" y="86" fill="#94a3b8" font-size="10">Power BI / Tableau</text>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Compact SLA Matrix -->
+        <div class="bg-white p-6 rounded-xl border border-slate-200">
+          <h3 class="text-sm font-bold text-slate-900 mb-3" data-i18n="slaTableTitle">มาตรฐานเวลาการแก้ไข (SLA Matrix)</h3>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-slate-50 text-slate-500 border-b">
+                <tr>
+                  <th class="py-2.5 px-3">Priority</th>
+                  <th class="py-2.5 px-3">SLA</th>
+                  <th class="py-2.5 px-3" data-i18n="slaEx">ตัวอย่างเคส</th>
+                  <th class="py-2.5 px-3" data-i18n="slaTeam">ทีมผู้รับผิดชอบ</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                <tr><td class="py-2.5 px-3 font-bold text-[#ee4d2d]">Critical</td><td class="py-2.5 px-3 font-semibold">4 ชม.</td><td class="py-2.5 px-3">แอร์เสียทั้งโซน, น้ำรั่ว, พนักงานใหม่เข้าระบบไม่ได้</td><td class="py-2.5 px-3">Facility Ops / People Services</td></tr>
+                <tr><td class="py-2.5 px-3 font-bold text-amber-600">High</td><td class="py-2.5 px-3 font-semibold">8 ชม.</td><td class="py-2.5 px-3">โปรเจกเตอร์เสีย, ใบลาฉุกเฉินค้าง, ส่งเอกสารด่วน</td><td class="py-2.5 px-3">Facility Ops / People Services / GA</td></tr>
+                <tr><td class="py-2.5 px-3 font-bold text-slate-700">Medium</td><td class="py-2.5 px-3 font-semibold">24 ชม.</td><td class="py-2.5 px-3">ทำบัตรเข้าตึก, สอบถามประกันสังคม/เงินเดือน, เติม Pantry</td><td class="py-2.5 px-3">People Services / GA Team</td></tr>
+                <tr><td class="py-2.5 px-3 font-bold text-slate-400">Low</td><td class="py-2.5 px-3 font-semibold">48 ชม.</td><td class="py-2.5 px-3">ต่อสติ๊กเกอร์จอดรถรายเดือน, ขออุปกรณ์ทั่วไป</td><td class="py-2.5 px-3">Facility Ops / GA Team</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="toast" class="hidden fixed bottom-5 right-5 bg-slate-900 text-white px-4 py-2.5 rounded-lg shadow-xl text-xs font-medium z-50"></div>
+
+  <script>
+    const I18N = {
+      th: {
+        appTitle: 'HR & Facility Cockpit', appSub: 'อาคาร • พนักงาน • ระบบอัตโนมัติ',
+        loginSub: 'เข้าสู่ระบบจัดการงานออฟฟิศและ HR', emailLabel: 'อีเมล', pwLabel: 'รหัสผ่าน', loginBtn: 'เข้าสู่ระบบ',
+        quickDemo: 'บัญชีทดลอง (รหัส: demo1234)', demoAdmin: 'แอดมิน HR Ops', demoEmp: 'พนักงานทั่วไป',
+        aiModalTitle: 'เชื่อมต่อ Gemini API (ฟรี)', clearKeyBtn: 'ใช้ Offline', saveKeyBtn: 'บันทึกและทดสอบ',
+        reportModalTitle: 'รายงานผู้บริหารประจำสัปดาห์', copyBtn: 'คัดลอก', printBtn: 'พิมพ์ / PDF',
+        aiKeyBtn: 'AI Key', runBotBtn: 'ตามงานเกินเวลา', exportBtn: 'CSV (BI)', logoutBtn: 'ออก',
+        tabDash: 'ภาพรวม', tabTickets: 'แจ้งเรื่อง', tabOffice: 'ออฟฟิศ', tabAi: 'ถามข้อมูล AI', tabSop: 'คู่มือ SOP',
+        hoursSavedLabel: 'เวลาที่ประหยัดได้', hrsWeek: 'ชม./สัปดาห์', parkingSummaryLabel: 'ที่จอดรถใช้งาน', pantryAlertLabel: 'Pantry ใกล้หมด',
+        genReportBtn: 'สรุปรายงานผู้บริหาร', kpiSla: 'ปิดงานทันเวลา (SLA)', kpiActive: 'งานค้าง / เกินกำหนด', kpiActiveSub: 'อาคาร • HR • Pantry',
+        kpiRes: 'เวลาปิดงานเฉลี่ย', kpiResSub: 'คัดแยกอัตโนมัติ', kpiUtil: 'การใช้ห้องประชุม', insightsTitle: 'สรุปประเด็นสำคัญ',
+        chartRoomTitle: 'การใช้ห้องประชุม (%) ตามขนาด', chartAttTitle: 'อัตราเข้าออฟฟิศ (%) จันทร์–ศุกร์',
+        newTicketTitle: 'แจ้งเรื่องใหม่', triagePreviewTitle: 'AI จ่ายงาน:', submitTicketBtn: 'ส่งคำร้อง',
+        allTicketsTitle: 'รายการคำร้อง', allStatus: 'ทุกสถานะ', allCat: 'ทุกหมวด',
+        colTitle: 'หัวข้อ', colCat: 'หมวด', colPrio: 'ระดับ', colStatus: 'สถานะ', colAct: 'จัดการ',
+        attTitle: 'ลงเวลาเข้างานวันนี้', btnOnsite: 'เข้าออฟฟิศ', btnWfh: 'ทำงานที่บ้าน (WFH)',
+        parkingTitle: 'ที่จอดรถ (คลิกเพื่อจอง / คืนช่อง)', avail: 'ว่าง', occ: 'ไม่ว่าง',
+        pantryTitle: 'สต็อก Pantry (ต่ำกว่า 20% เปิดใบเบิกอัตโนมัติ)', bookRoomTitle: 'จองห้องประชุม', confirmBookBtn: 'จองห้อง',
+        askDataTitle: 'ถามข้อมูลด้วย AI (แปลงเป็น SQL อัตโนมัติ)', askDataSub: 'พิมพ์คำถามธรรมดา ระบบสร้าง SQL ดึงจากฐานข้อมูลจริงทันที',
+        dq1: 'แผนกไหนแจ้งเยอะสุด', dq2: 'วันไหนคนเข้าเยอะสุด', dq3: 'ห้องไหนเต็มบ่อยสุด', dq4: 'สต็อก Pantry', askBtn: 'ค้นหา',
+        aiChatTitle: 'ถามคู่มือ SOP', q1: 'เวลาแก้ปัญหา SLA', q2: 'กติกาห้องประชุม', sendBtn: 'ส่ง',
+        logsTitle: 'ประวัติการทำงานอัตโนมัติ', refreshBtn: 'รีเฟรช',
+        sopFlowTitle: 'ขั้นตอนการทำงานและระบบส่งต่ออัตโนมัติ (Escalation Workflow)', sopFlowSub: 'ผังมาตรฐานการจัดการคำร้องตั้งแต่วินาทีแรกจนปิดงาน',
+        slaTableTitle: 'มาตรฐานเวลาการแก้ไข (SLA Matrix)', slaEx: 'ตัวอย่างเคส', slaTeam: 'ทีมผู้รับผิดชอบ',
+        resolveBtn: 'ปิดงาน', doneText: 'เสร็จแล้ว', useBtn: '-10%', restockBtn: 'เติมเต็ม'
+      },
+      en: {
+        appTitle: 'HR & Facility Cockpit', appSub: 'Facility • People • Automation',
+        loginSub: 'Sign in to HR & Office Operations', emailLabel: 'Email', pwLabel: 'Password', loginBtn: 'Sign In',
+        quickDemo: 'Demo accounts (password: demo1234)', demoAdmin: 'HR Ops Admin', demoEmp: 'Employee',
+        aiModalTitle: 'Connect Free Gemini API', clearKeyBtn: 'Use Offline', saveKeyBtn: 'Save & Test',
+        reportModalTitle: 'Weekly Executive Report', copyBtn: 'Copy', printBtn: 'Print / PDF',
+        aiKeyBtn: 'AI Key', runBotBtn: 'Run Escalation', exportBtn: 'CSV (BI)', logoutBtn: 'Logout',
+        tabDash: 'Overview', tabTickets: 'Service Desk', tabOffice: 'Office Ops', tabAi: 'Ask AI', tabSop: 'SOP Flow',
+        hoursSavedLabel: 'Time Saved', hrsWeek: 'hrs/week', parkingSummaryLabel: 'Parking Occupied', pantryAlertLabel: 'Low Pantry',
+        genReportBtn: 'Executive Report', kpiSla: 'SLA Compliance', kpiActive: 'Active / Overdue', kpiActiveSub: 'Facility • HR • Pantry',
+        kpiRes: 'Avg Resolution', kpiResSub: 'Auto-triaged', kpiUtil: 'Room Utilization', insightsTitle: 'Key Insights',
+        chartRoomTitle: 'Room Utilization (%) by Size', chartAttTitle: 'On-Site Attendance (%) Mon–Fri',
+        newTicketTitle: 'New Request', triagePreviewTitle: 'AI Route:', submitTicketBtn: 'Submit Request',
+        allTicketsTitle: 'All Tickets', allStatus: 'All Status', allCat: 'All Categories',
+        colTitle: 'Title', colCat: 'Category', colPrio: 'Priority', colStatus: 'Status', colAct: 'Action',
+        attTitle: 'Today Check-In', btnOnsite: 'On-Site', btnWfh: 'WFH',
+        parkingTitle: 'Parking Slots (Click to Reserve / Release)', avail: 'Available', occ: 'Occupied',
+        pantryTitle: 'Pantry Stock (Auto-Ticket at <= 20%)', bookRoomTitle: 'Room Booking', confirmBookBtn: 'Book Room',
+        askDataTitle: 'Ask Data with AI (Text-to-SQL)', askDataSub: 'Ask in plain language — runs live read-only SQL',
+        dq1: 'Top Department', dq2: 'Peak Office Day', dq3: 'Most Booked Room', dq4: 'Pantry Stock', askBtn: 'Run',
+        aiChatTitle: 'SOP Policy Assistant', q1: 'SLA Policy', q2: 'Room Rules', sendBtn: 'Send',
+        logsTitle: 'Automation Audit Log', refreshBtn: 'Refresh',
+        sopFlowTitle: 'Standard Escalation Workflow', sopFlowSub: 'End-to-end automated request lifecycle',
+        slaTableTitle: 'SLA Matrix', slaEx: 'Examples', slaTeam: 'Assigned Team',
+        resolveBtn: 'Resolve', doneText: 'Done', useBtn: '-10%', restockBtn: 'Restock'
+      }
+    };
+
+    let lang = localStorage.getItem('cockpit_lang') || 'th';
+    let currentUser = null, roomChart = null, attChart = null, triageTimer = null;
+
+    function applyLanguage() {
+      const dict = I18N[lang];
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const k = el.getAttribute('data-i18n');
+        if (dict[k]) el.textContent = dict[k];
+      });
+      const t = lang === 'th' ? 'EN' : 'TH';
+      document.getElementById('nav-lang-btn').textContent = t;
+      document.getElementById('login-lang-btn').textContent = t;
+      if (currentUser) { loadTickets(); loadOfficeOps(); }
+    }
+
+    function toggleLanguage() {
+      lang = lang === 'th' ? 'en' : 'th';
+      localStorage.setItem('cockpit_lang', lang);
+      applyLanguage();
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      setTimeout(() => el.classList.add('hidden'), 3500);
+    }
+
+    function fillDemo(email) {
+      document.getElementById('login-email').value = email;
+      document.getElementById('login-pw').value = 'demo1234';
+    }
+
+    async function checkSession() {
+      const res = await fetch('/api/auth/me');
+      const data = await res.json();
+      if (data.user) enterApp(data.user);
+      else { document.getElementById('login-screen').classList.remove('hidden'); document.getElementById('app-shell').classList.add('hidden'); }
+    }
+
+    function enterApp(user) {
+      currentUser = user;
+      document.getElementById('login-screen').classList.add('hidden');
+      document.getElementById('app-shell').classList.remove('hidden');
+      document.getElementById('user-name').textContent = user.name;
+      document.getElementById('user-role').textContent = user.is_admin ? 'HR Ops Admin' : user.department;
+      loadAiStatus();
+      loadEmployeesAndRooms();
+      loadDashboard();
+    }
+
+    document.getElementById('login-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const errBox = document.getElementById('login-error');
+      errBox.classList.add('hidden');
+      const res = await fetch('/api/auth/login', {
+        method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ email: document.getElementById('login-email').value, password: document.getElementById('login-pw').value })
+      });
+      const data = await res.json();
+      if (!res.ok) { errBox.textContent = lang === 'th' ? 'อีเมลหรือรหัสผ่านไม่ถูกต้อง' : data.error; errBox.classList.remove('hidden'); return; }
+      enterApp(data.user);
+    });
+
+    async function logout() {
+      await fetch('/api/auth/logout', { method: 'POST' });
+      currentUser = null;
+      document.getElementById('app-shell').classList.add('hidden');
+      document.getElementById('login-screen').classList.remove('hidden');
+    }
+
+    // Modals
+    function openAiModal() { document.getElementById('ai-modal').classList.remove('hidden'); }
+    function closeAiModal() { document.getElementById('ai-modal').classList.add('hidden'); }
+    function closeReportModal() { document.getElementById('report-modal').classList.add('hidden'); }
+
+    async function openExecutiveReport() {
+      document.getElementById('report-modal').classList.remove('hidden');
+      document.getElementById('report-body').textContent = lang === 'th' ? 'กำลังสร้างรายงาน...' : 'Generating report...';
+      const res = await fetch('/api/ai/executive-report', {
+        method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ lang })
+      });
+      const data = await res.json();
+      document.getElementById('report-body').textContent = data.report;
+      document.getElementById('report-mode').textContent = data.mode;
+    }
+
+    function copyReport() {
+      navigator.clipboard.writeText(document.getElementById('report-body').textContent);
+      showToast(lang === 'th' ? 'คัดลอกรายงานแล้ว' : 'Report copied');
+    }
+
+    async function loadAiStatus() {
+      const res = await fetch('/api/settings/ai');
+      const data = await res.json();
+      document.getElementById('ai-dot').className = 'w-2 h-2 rounded-full ' + (data.configured ? 'bg-emerald-500' : 'bg-slate-400');
+    }
+
+    async function saveAiKey(clear) {
+      const key = clear ? '' : document.getElementById('ai-key-input').value.trim();
+      const el = document.getElementById('ai-key-status');
+      el.className = 'text-xs rounded-lg p-2.5 bg-slate-100 text-slate-700';
+      el.textContent = lang === 'th' ? 'กำลังทดสอบ...' : 'Testing...';
+      el.classList.remove('hidden');
+      const res = await fetch('/api/settings/ai', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ api_key: key }) });
+      const data = await res.json();
+      el.className = 'text-xs rounded-lg p-2.5 ' + (data.ok ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-red-50 text-red-700 border border-red-200');
+      el.textContent = data.message;
+      loadAiStatus();
+    }
+
+    function switchTab(name) {
+      ['dashboard', 'tickets', 'office', 'ai', 'sop'].forEach(t => {
+        document.getElementById('view-' + t).classList.toggle('hidden', t !== name);
+        const btn = document.getElementById('tab-' + t);
+        btn.classList.toggle('tab-active', t === name);
+        btn.classList.toggle('text-slate-500', t !== name);
+      });
+      if (name === 'dashboard') loadDashboard();
+      if (name === 'tickets') loadTickets();
+      if (name === 'office') { loadOfficeOps(); loadBookings(); }
+      if (name === 'ai') loadLogs();
+    }
+
+    async function loadDashboard() {
+      const res = await fetch('/api/dashboard');
+      const d = await res.json();
+      const k = d.kpis;
+      document.getElementById('kpi-sla').textContent = k.sla_compliance_pct + '%';
+      document.getElementById('bar-sla').style.width = Math.min(100, k.sla_compliance_pct) + '%';
+      document.getElementById('kpi-active').textContent = k.active_tickets;
+      document.getElementById('kpi-overdue').textContent = k.overdue_open_tickets;
+      document.getElementById('kpi-res-time').textContent = k.avg_resolution_hours + (lang === 'th' ? ' ชม.' : 'h');
+      document.getElementById('kpi-room-util').textContent = k.overall_room_utilization_pct + '%';
+      document.getElementById('bar-util').style.width = Math.min(100, k.overall_room_utilization_pct) + '%';
+      document.getElementById('kpi-hours').textContent = k.hours_saved;
+      document.getElementById('kpi-parking').textContent = `${k.parking_occupied}/${k.parking_total}`;
+      document.getElementById('kpi-pantry-low').textContent = k.pantry_low_count;
+      document.getElementById('insights-list').innerHTML = d.insights.map(i => `<li>${i}</li>`).join('');
+
+      const rCtx = document.getElementById('roomUtilChart').getContext('2d');
+      if (roomChart) roomChart.destroy();
+      roomChart = new Chart(rCtx, {
+        type: 'bar',
+        data: {
+          labels: d.room_utilization.map(r => r.size_category),
+          datasets: [{ data: d.room_utilization.map(r => r.utilization_pct), backgroundColor: ['#ee4d2d', '#fb923c', '#cbd5e1'], borderRadius: 6 }]
+        },
+        options: { scales: { y: { beginAtZero: true, max: 100 } }, plugins: { legend: { display: false } } }
+      });
+
+      const aCtx = document.getElementById('attChart').getContext('2d');
+      if (attChart) attChart.destroy();
+      attChart = new Chart(aCtx, {
+        type: 'bar',
+        data: {
+          labels: d.weekday_attendance.map(w => w.weekday_name),
+          datasets: [{ data: d.weekday_attendance.map(w => w.onsite_pct), backgroundColor: '#0f172a', borderRadius: 6 }]
+        },
+        options: { scales: { y: { beginAtZero: true, max: 100 } }, plugins: { legend: { display: false } } }
+      });
+    }
+
+    async function loadEmployeesAndRooms() {
+      const [eRes, rRes] = await Promise.all([fetch('/api/employees'), fetch('/api/rooms')]);
+      const emps = await eRes.json();
+      const rooms = await rRes.json();
+      document.getElementById('t-emp').innerHTML = emps.map(e => `<option value="${e.employee_id}" ${currentUser && e.employee_id===currentUser.employee_id ? 'selected':''}>${e.name} (${e.department})</option>`).join('');
+      document.getElementById('b-room').innerHTML = rooms.map(r => `<option value="${r.room_id}">${r.room_name} — Fl.${r.floor} (${r.capacity} pax)</option>`).join('');
+      document.getElementById('b-date').value = new Date().toISOString().split('T')[0];
+    }
+
+    function previewTriage() {
+      clearTimeout(triageTimer);
+      const title = document.getElementById('t-title').value;
+      const description = document.getElementById('t-desc').value;
+      if (title.trim().length < 3) return;
+      triageTimer = setTimeout(async () => {
+        const res = await fetch('/api/tickets/triage-preview', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ title, description }) });
+        const t = await res.json();
+        document.getElementById('triage-box').classList.remove('hidden');
+        document.getElementById('triage-text').textContent = t.triage_reason;
+      }, 250);
+    }
+
+    async function loadTickets() {
+      const st = document.getElementById('filter-status').value;
+      const cat = document.getElementById('filter-cat').value;
+      const res = await fetch(`/api/tickets?status=${encodeURIComponent(st)}&category=${encodeURIComponent(cat)}`);
+      const rows = await res.json();
+      const badge = s => ({ 'Escalated': 'bg-red-100 text-red-700', 'Open': 'bg-amber-100 text-amber-800', 'In Progress': 'bg-slate-200 text-slate-700', 'Resolved': 'bg-emerald-100 text-emerald-700' }[s] || 'bg-slate-100');
+      document.getElementById('tickets-tbody').innerHTML = rows.map(t => `
+        <tr class="hover:bg-slate-50">
+          <td class="py-2.5 px-3"><div class="font-semibold text-slate-800">#${t.ticket_id} ${t.title}</div><div class="text-[11px] text-slate-400">${t.employee_name} • ${t.assigned_team}</div></td>
+          <td class="py-2.5 px-3">${t.category}</td>
+          <td class="py-2.5 px-3 font-medium">${t.priority}</td>
+          <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded-full font-semibold ${badge(t.status)}">${t.status}</span></td>
+          <td class="py-2.5 px-3">${t.status !== 'Resolved' ? `<button onclick="resolveTicket(${t.ticket_id})" class="px-2.5 py-1 rounded bg-slate-900 hover:bg-slate-700 text-white">${I18N[lang].resolveBtn}</button>` : `<span class="text-slate-400">${I18N[lang].doneText}</span>`}</td>
+        </tr>
+      `).join('');
+    }
+
+    document.getElementById('ticket-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const res = await fetch('/api/tickets', {
+        method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ employee_id: document.getElementById('t-emp').value, title: document.getElementById('t-title').value, description: document.getElementById('t-desc').value })
+      });
+      if (res.ok) {
+        const d = await res.json();
+        showToast(lang === 'th' ? `ส่งคำร้อง #${d.ticket.ticket_id} แล้ว` : `Ticket #${d.ticket.ticket_id} created`);
+        e.target.reset();
+        document.getElementById('triage-box').classList.add('hidden');
+        loadTickets(); loadDashboard();
+      }
+    });
+
+    async function resolveTicket(id) {
+      await fetch(`/api/tickets/${id}`, { method: 'PATCH', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ status: 'Resolved' }) });
+      loadTickets(); loadDashboard();
+    }
+
+    async function runEscalationBot() {
+      const res = await fetch('/api/automation/run-escalation', { method: 'POST' });
+      const data = await res.json();
+      showToast(lang === 'th' ? `ส่งต่อเคสเกินเวลา ${data.escalated_count} รายการ` : `Escalated ${data.escalated_count} overdue ticket(s)`);
+      loadDashboard(); loadTickets(); loadLogs();
+    }
+
+    // OFFICE OPS
+    async function loadOfficeOps() {
+      const res = await fetch('/api/office/overview');
+      const d = await res.json();
+
+      document.getElementById('today-att-list').innerHTML = d.today_attendance.length
+        ? d.today_attendance.map(a => `<div class="flex justify-between items-center py-1 border-b border-slate-100"><span>${a.name}</span><span class="px-2 py-0.5 rounded text-[11px] font-semibold ${a.work_mode==='On-Site' ? 'bg-orange-50 text-[#ee4d2d]' : 'bg-slate-100 text-slate-600'}">${a.work_mode} ${a.checkin_time}</span></div>`).join('')
+        : `<p class="text-slate-400">${lang==='th' ? 'ยังไม่มีคนเช็กอินวันนี้' : 'No check-ins today'}</p>`;
+
+      document.getElementById('parking-grid').innerHTML = d.parking.map(p => `
+        <button onclick="toggleParking('${p.slot_id}')" class="p-2.5 rounded-lg border text-left transition ${p.status==='Available' ? 'bg-emerald-50 border-emerald-200 hover:bg-emerald-100' : 'bg-slate-900 border-slate-900 text-white hover:bg-slate-800'}">
+          <div class="text-xs font-bold">${p.slot_id}</div>
+          <div class="text-[10px] opacity-75 truncate">${p.occupied_by || I18N[lang].avail}</div>
+        </button>
+      `).join('');
+
+      document.getElementById('pantry-list').innerHTML = d.pantry.map(item => {
+        const low = item.stock_pct <= item.reorder_threshold;
+        return `
+          <div class="space-y-1">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-semibold text-slate-800">${item.item_name} <span class="text-slate-400 font-normal">Fl.${item.floor}</span></span>
+              <div class="flex items-center gap-1.5">
+                <span class="font-bold ${low ? 'text-[#ee4d2d]' : 'text-slate-700'}">${item.stock_pct}%</span>
+                <button onclick="consumePantry('${item.item_id}')" class="px-2 py-0.5 rounded border border-slate-300 hover:bg-slate-100 text-[11px]">${I18N[lang].useBtn}</button>
+                <button onclick="restockPantry('${item.item_id}')" class="px-2 py-0.5 rounded bg-slate-900 text-white hover:bg-slate-700 text-[11px]">${I18N[lang].restockBtn}</button>
+              </div>
+            </div>
+            <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+              <div class="h-2 rounded-full transition-all ${low ? 'bg-[#ee4d2d]' : 'bg-slate-800'}" style="width:${item.stock_pct}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function checkin(mode) {
+      await fetch('/api/office/checkin', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ work_mode: mode }) });
+      showToast(lang === 'th' ? `เช็กอินแบบ ${mode} แล้ว` : `Checked in: ${mode}`);
+      loadOfficeOps(); loadDashboard();
+    }
+
+    async function toggleParking(slotId) {
+      const res = await fetch(`/api/office/parking/${slotId}/toggle`, { method: 'POST' });
+      const d = await res.json();
+      showToast(`${slotId}: ${d.status}`);
+      loadOfficeOps(); loadDashboard();
+    }
+
+    async function consumePantry(itemId) {
+      const res = await fetch(`/api/office/pantry/${itemId}/consume`, { method: 'POST' });
+      const d = await res.json();
+      if (d.auto_ticket_triggered) {
+        showToast(lang === 'th' ? 'สต็อกต่ำกว่า 20% — เปิดใบเบิก GA อัตโนมัติแล้ว' : 'Stock <= 20% — Auto-restock ticket created');
+      }
+      loadOfficeOps(); loadDashboard(); loadTickets();
+    }
+
+    async function restockPantry(itemId) {
+      await fetch(`/api/office/pantry/${itemId}/restock`, { method: 'POST' });
+      loadOfficeOps(); loadDashboard();
+    }
+
+    async function loadBookings() {
+      const d = document.getElementById('b-date').value || new Date().toISOString().split('T')[0];
+      const res = await fetch('/api/bookings?date=' + d);
+      const rows = await res.json();
+      document.getElementById('bookings-list').innerHTML = rows.length
+        ? rows.map(b => `<div class="p-2 rounded-lg bg-slate-50 border border-slate-200 flex justify-between"><span><strong>${String(b.start_hour).padStart(2,'0')}:00</strong> ${b.room_name}</span><span class="text-slate-500">${b.title}</span></div>`).join('')
+        : `<p class="text-slate-400">${lang==='th' ? 'ยังไม่มีรายการจอง' : 'No bookings'}</p>`;
+    }
+
+    document.getElementById('booking-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const box = document.getElementById('booking-conflict');
+      box.classList.add('hidden');
+      const res = await fetch('/api/bookings', {
+        method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ room_id: document.getElementById('b-room').value, booking_date: document.getElementById('b-date').value, start_hour: parseInt(document.getElementById('b-hour').value), title: document.getElementById('b-title').value, attendees: 4 })
+      });
+      const data = await res.json();
+      if (res.status === 409) {
+        const alts = data.suggested_rooms.map(r => r.room_name).join(', ') || '-';
+        box.textContent = `${data.error} | ${lang==='th' ? 'แนะนำห้องว่าง:' : 'Available:'} ${alts}`;
+        box.classList.remove('hidden');
+      } else if (res.ok) {
+        showToast(lang === 'th' ? 'จองห้องสำเร็จ' : 'Room booked');
+        loadBookings(); loadDashboard();
+      }
+    });
+
+    // ASK DATA (TEXT-TO-SQL)
+    function runAskData(q) {
+      document.getElementById('ask-data-input').value = q;
+      document.getElementById('ask-data-form').dispatchEvent(new Event('submit'));
+    }
+
+    document.getElementById('ask-data-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const q = document.getElementById('ask-data-input').value.trim();
+      if (!q) return;
+      const res = await fetch('/api/ai/ask-data', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ question: q, lang }) });
+      const d = await res.json();
+      document.getElementById('ask-data-result').classList.remove('hidden');
+      document.getElementById('ask-data-summary').textContent = d.summary;
+      document.getElementById('ask-data-mode').textContent = d.mode;
+      document.getElementById('ask-data-sql').textContent = d.sql;
+      document.getElementById('ask-data-thead').innerHTML = `<tr>${d.columns.map(c => `<th class="py-2 px-3">${c}</th>`).join('')}</tr>`;
+      document.getElementById('ask-data-tbody').innerHTML = d.rows.map(r => `<tr>${d.columns.map(c => `<td class="py-2 px-3">${r[c] ?? '-'}</td>`).join('')}</tr>`).join('');
+    });
+
+    // SOP CHAT & LOGS
+    function askQuick(q) {
+      document.getElementById('chat-input').value = q;
+      document.getElementById('chat-form').dispatchEvent(new Event('submit'));
+    }
+
+    document.getElementById('chat-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const input = document.getElementById('chat-input');
+      const q = input.value.trim();
+      if (!q) return;
+      const box = document.getElementById('chat-box');
+      box.innerHTML += `<div class="bg-[#ee4d2d] text-white p-2 rounded-lg ml-auto max-w-[80%]">${q}</div>`;
+      input.value = '';
+      const res = await fetch('/api/ai/chat', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ question: q, lang }) });
+      const data = await res.json();
+      box.innerHTML += `<div class="bg-white p-2.5 rounded-lg border border-slate-200 whitespace-pre-wrap max-w-[90%]">${data.answer}<div class="text-[10px] text-slate-400 mt-1">${data.mode}</div></div>`;
+      box.scrollTop = box.scrollHeight;
+    });
+
+    async function loadLogs() {
+      const res = await fetch('/api/automation/logs');
+      const rows = await res.json();
+      document.getElementById('logs-list').innerHTML = rows.map(l => `
+        <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
+          <div class="flex justify-between font-semibold text-slate-700"><span>${l.workflow_name} • ${l.target_ref}</span><span class="text-slate-400">${l.created_at.replace('T',' ')}</span></div>
+          <p class="text-slate-600 mt-0.5">${l.action_taken}</p>
+        </div>
+      `).join('');
+    }
+
+    applyLanguage();
+    checkSession();
+  </script>
+</body>
+</html>
