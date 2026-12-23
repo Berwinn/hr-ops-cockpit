@@ -1,55 +1,56 @@
-# Office, Facility & HR Operations Standard Operating Procedure (SOP)
+# คู่มือขั้นตอนการทำงานมาตรฐาน: HR และดูแลออฟฟิศ (Office & HR SOP)
 
-**Document Version:** 1.0  
-**Owner:** HR Systems Automation & Facility Operations Team  
-**Scope:** Facility Management, People Services, and General Administration (GA & Pantry)
+**เวอร์ชันเอกสาร:** 1.0  
+**ผู้รับผิดชอบ:** ทีม HR Systems Automation และ Facility Operations  
+**ขอบเขต:** งานดูแลอาคาร (Facility), บริการพนักงาน (People Services) และธุรการ/Pantry (GA)
 
 ---
 
-## 1. Service Level Agreement (SLA) Matrix
+## 1. มาตรฐานเวลาการแก้ไขปัญหา (SLA Matrix)
 
-All incoming employee requests submitted via the **Unified HR & Facility Ops Cockpit** are automatically triaged by AI into priority tiers:
+คำร้องทุกใบที่ส่งผ่านระบบจะถูกคัดแยกความเร่งด่วนและกำหนดเวลาแล้วเสร็จ (SLA) โดยอัตโนมัติตามตารางนี้:
 
-| Priority | Response & Resolution SLA | Examples | Assigned Team |
+| ระดับความเร่งด่วน | เวลาที่ต้องแก้ไข (SLA) | ตัวอย่างเคส | ทีมผู้รับผิดชอบ |
 | :--- | :--- | :--- | :--- |
-| **Critical** | **4 Hours** | Office AC outage, water leak, new-hire onboarding blocker on Day 1, security card lockout | Facility Ops / People Services |
-| **High** | **8 Hours** | Broken meeting room AV/projector, stuck urgent leave approval, client courier | Facility Ops / People Services / GA |
-| **Medium** | **24 Hours** | Access card activation, payroll/social security inquiry, standard courier dispatch | People Services / Facility Ops |
-| **Low** | **48 Hours** | Pantry coffee/snack restock, monthly parking sticker renewal | GA Team / Facility Ops |
+| **Critical (ฉุกเฉิน)** | **4 ชั่วโมง** | แอร์เสียทั้งโซน, น้ำรั่ว, พนักงานใหม่วันแรกเข้าระบบไม่ได้, บัตรเข้าตึกล็อก | Facility Ops / People Services |
+| **High (ด่วน)** | **8 ชั่วโมง** | โปรเจกเตอร์ห้องประชุมเสีย, ใบลาฉุกเฉินค้างอนุมัติ, ส่งเอกสารด่วนให้ลูกค้า | Facility Ops / People Services / GA |
+| **Medium (ปกติ)** | **24 ชั่วโมง** | เปิดสิทธิ์บัตรเข้าตึก, สอบถามประกันสังคม/เงินเดือน, เติมสต็อก Pantry | People Services / GA Team |
+| **Low (ทั่วไป)** | **48 ชั่วโมง** | ต่ออายุสติ๊กเกอร์ที่จอดรถรายเดือน, ขออุปกรณ์สำนักงานทั่วไป | Facility Ops / GA Team |
 
 ---
 
-## 2. Automated Escalation Workflow
+## 2. ขั้นตอนการส่งต่ออัตโนมัติ (Automated Escalation Workflow)
 
-To eliminate manual follow-ups and prevent SLA breaches, the **SLA Escalation Bot** monitors all open tickets automatically:
+เพื่อป้องกันงานค้างและลดการตามงานด้วยมือ ระบบ **SLA Escalation Bot** จะตรวจสอบคำร้องทั้งหมดตามขั้นตอนดังนี้:
 
 ```mermaid
 flowchart TD
-    A[Employee Submits Request] --> B[AI Auto-Triage Classifies Category & SLA]
-    B --> C[Ticket Routed to Assigned Team]
-    C --> D{Resolved Within SLA?}
-    D -- Yes --> E[Close Ticket & Log Resolution Time]
-    D -- No --> F[SLA Escalation Bot Detects Overdue]
-    F --> G[Upgrade Status to 'Escalated' Level 1]
-    G --> H[Notify Team Lead via Webhook / Alert]
-    H --> I[Record Action in Automation Audit Log]
+    A[พนักงานส่งคำร้องในระบบ] --> B[AI คัดแยกหมวดหมู่และตั้งเวลา SLA]
+    B --> C[จ่ายงานให้ทีมผู้รับผิดชอบ]
+    C --> D{ปิดงานทันเวลา SLA หรือไม่?}
+    D -- ทันเวลา --> E[ปิดงานและบันทึกสถิติเวลา]
+    D -- เกินกำหนด --> F[บอทตรวจพบเคสเกินเวลา]
+    F --> G[ปรับสถานะเป็น Escalated ระดับ 1]
+    G --> H[แจ้งเตือนหัวหน้าทีมผ่าน Webhook]
+    H --> I[บันทึกประวัติใน Automation Audit Log]
 ```
 
-* **Level 1 Escalation (SLA Breached):** Ticket status is upgraded to `Escalated`, highlighted at the top of the Service Desk, and an alert is dispatched to the Team Lead.
-* **Auditability:** Every automated triage and escalation event is recorded in `automation_logs` for monthly HR Ops review.
+* **การส่งต่อระดับ 1 (เกินเวลา SLA):** ระบบเปลี่ยนสถานะเป็น `Escalated` แสดงไว้บนสุดของตารางงาน และส่งแจ้งเตือนถึงหัวหน้าทีมทันที
+* **ความโปร่งใส:** ทุกการคัดแยกงานและการส่งต่อจะถูกบันทึกในตาราง `automation_logs` เพื่อใช้ตรวจสอบประจำเดือน
 
 ---
 
-## 3. Meeting Room & Space Utilization Policy
+## 3. กติกาการใช้ห้องประชุมและพื้นที่ออฟฟิศ
 
-* **Smart Sizing:** Teams of 2–4 people should book **Small (4 pax)** rooms. Large rooms (16 pax) are reserved for townhalls or cross-functional reviews (≥ 8 attendees).
-* **Auto-Release Rule:** If a booked room is unoccupied 15 minutes past the start time, the booking is automatically released to reduce ghost bookings.
-* **Conflict Resolution:** When a requested room is unavailable, the Cockpit automatically suggests the closest available room matching attendee capacity.
+* **เลือกขนาดห้องให้เหมาะกับจำนวนคน:** ทีม 2–4 คนควรจองห้องขนาดเล็ก (4 ที่นั่ง) ห้องขนาดใหญ่ (16 ที่นั่ง) สงวนไว้สำหรับการประชุมตั้งแต่ 8 คนขึ้นไป
+* **ระบบคืนห้องอัตโนมัติ (Auto-Release):** หากไม่มีผู้เข้าใช้งานภายใน 15 นาทีหลังถึงเวลาจอง ระบบจะปล่อยห้องว่างให้ทีมอื่นจองต่อได้
+* **การแก้ปัญหาเวลาชนกัน:** หากห้องที่ต้องการไม่ว่าง ระบบจะแนะนำห้องว่างอื่นที่รองรับจำนวนคนได้โดยอัตโนมัติ
+* **สต็อก Pantry อัตโนมัติ:** เมื่อของว่างหรือเมล็ดกาแฟลดลงเหลือต่ำกว่าหรือเท่ากับ 20% ระบบจะเปิดคำร้องเบิกของส่งให้ทีม GA ทันที
 
 ---
 
-## 4. People Services & Benefits FAQ
+## 4. คำถามที่พบบ่อยด้านบริการพนักงาน (People Services FAQ)
 
-* **Payroll & Social Security Claims:** Employees can submit dental/medical reimbursement inquiries via the **People Services** category. Standard processing SLA is 24 hours.
-* **Emergency Leave:** If a leave approval is pending for more than 8 business hours, raise a High-priority ticket so HRBP can intervene.
-* **Parking & Access Card:** Monthly parking renewals require submitting vehicle license plate details at least 5 business days before month-end.
+* **เบิกประกันสังคมและสวัสดิการ:** พนักงานสามารถส่งคำถามเรื่องการเบิกทำฟันหรือค่ารักษาพยาบาลผ่านหมวด **People Services** โดยมีเวลาตอบกลับภายใน 24 ชั่วโมง
+* **ใบลาฉุกเฉินค้างอนุมัติ:** หากยื่นใบลาแล้วหัวหน้ายังไม่ได้รับแจ้งเตือนเกิน 8 ชั่วโมง สามารถเปิดเคสระดับ High เพื่อให้ HRBP ช่วยประสานงานได้ทันที
+* **ที่จอดรถและบัตรเข้าตึก:** การต่ออายุสติ๊กเกอร์จอดรถรายเดือน กรุณาแจ้งเลขทะเบียนล่วงหน้าอย่างน้อย 5 วันทำการก่อนสิ้นเดือน

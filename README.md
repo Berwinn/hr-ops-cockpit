@@ -1,57 +1,57 @@
-# Unified HR & Facility Ops Cockpit
+# ศูนย์รวมระบบงาน HR และออฟฟิศ (Unified HR & Facility Ops Cockpit)
 
-An end-to-end **HR Operations, Facility Management, and General Administration (GA)** web platform built to consolidate scattered workplace data, automate repetitive workflows, and turn daily operations into executive insights.
-
----
-
-## Key Capabilities
-
-1. **Unified Service Desk & AI Auto-Triage**
-   - Employees submit Facility, People Services (HR), and GA/Pantry requests in one portal.
-   - AI automatically classifies the request, assigns the responsible team, and sets SLA deadlines (4h / 8h / 24h / 48h).
-2. **Automated SLA Escalation Bot**
-   - Scans open tickets against SLA deadlines, automatically escalates overdue cases, logs every event in an audit trail, and supports Webhook alerts.
-3. **4 Consolidated Workplace Data Streams**
-   - **Meeting Rooms:** Smart booking with conflict detection and automatic alternative room suggestions.
-   - **Hybrid Attendance:** One-click On-Site / WFH check-in with Mon–Fri office occupancy analytics.
-   - **Parking Management:** Interactive parking slot grid (reserve/release in 1 click).
-   - **Pantry Auto-Restock:** Live stock tracking that automatically opens a GA restock ticket when stock drops to `<= 20%`.
-4. **Ask Data with AI (Text-to-SQL) & SOP Assistant**
-   - Ask business questions in plain Thai or English; the system generates and executes safe read-only SQL queries against the live database.
-   - Grounded SOP Policy Assistant powered by **Google Gemini Free Tier** (with automatic offline fallback).
-5. **1-Click Executive Weekly Report & BI Export**
-   - Generates a printable executive summary with estimated **Hours Saved**.
-   - One-click CSV export for all tables (`tickets`, `room_bookings`, `attendance_logs`, `parking_slots`, `pantry_inventory`, `employees`) ready for **Power BI** and **Tableau**.
-6. **Role-Based Login & Bilingual UI (TH / EN)**
-   - Session-based authentication (`HR Ops Admin` and `Employee` demo accounts) with instant Thai/English switching.
+เว็บแอปพลิเคชันสำหรับรวมงานด้าน **HR Operations, ดูแลอาคาร (Facility Management) และงานธุรการทั่วไป (GA & Pantry)** มาไว้ในหน้าเดียว เพื่อลดงานทำมือ ป้องกันเคสตกหล่นด้วยระบบติดตามอัตโนมัติ และเปลี่ยนข้อมูลหน้างานให้เป็นรายงานสำหรับผู้บริหารได้ทันที
 
 ---
 
-## System Architecture
+## ความสามารถหลักของระบบ
+
+1. **ศูนย์แจ้งเรื่องและระบบ AI คัดแยกงานอัตโนมัติ**
+   - พนักงานแจ้งซ่อมอาคาร, ส่งคำร้อง HR, หรือเบิกของ Pantry ได้จากจุดเดียว
+   - ระบบคัดแยกทีมผู้รับผิดชอบ, ระดับความเร่งด่วน และกำหนดเวลาแล้วเสร็จ (SLA: 4 / 8 / 24 / 48 ชั่วโมง) ให้อัตโนมัติ
+2. **บอทติดตามงานเกินกำหนด (SLA Escalation Bot)**
+   - ตรวจสอบคำร้องที่ค้างเกินเวลา SLA และปรับสถานะส่งต่อให้หัวหน้าทีมโดยอัตโนมัติ พร้อมบันทึกประวัติการทำงาน (Audit Log) และรองรับการแจ้งเตือนผ่าน Webhook
+3. **รวมข้อมูลออฟฟิศครบ 4 ส่วนในหน้าเดียว**
+   - **ห้องประชุม (Meeting Rooms):** จองห้องพร้อมตรวจเวลาชนกัน และแนะนำห้องว่างที่ขนาดเหมาะสมให้อัตโนมัติ
+   - **การเข้างาน (Hybrid Attendance):** ลงเวลาเข้าออฟฟิศ / WFH พร้อมกราฟวิเคราะห์วันที่มีคนเข้าออฟฟิศหนาแน่นที่สุด (จันทร์–ศุกร์)
+   - **ที่จอดรถ (Parking):** ผังช่องจอดรถแบบคลิกจองและคืนช่องได้ทันที
+   - **สต็อกของว่าง (Pantry Auto-Restock):** แสดงระดับสต็อกแบบเรียลไทม์ หากสินค้าลดต่ำกว่า 20% ระบบจะเปิดใบเบิกส่งให้ทีม GA อัตโนมัติทันที
+4. **ถามข้อมูลด้วย AI (Text-to-SQL) และผู้ช่วยคู่มือ SOP**
+   - พิมพ์คำถามภาษาไทยหรืออังกฤษธรรมดา ระบบแปลงเป็นคำสั่ง SQL แบบอ่านอย่างเดียว (Read-only) ดึงคำตอบจากฐานข้อมูลจริงให้ทันที
+   - แชตบอทตอบคำถามนโยบายบริษัทอิงจากเอกสาร [`docs/OFFICE_HR_SOP.md`](docs/OFFICE_HR_SOP.md) รองรับ **Google Gemini API (ฟรี)** และมีโหมด Offline อัตโนมัติ
+5. **สรุปรายงานผู้บริหารในคลิกเดียว + ส่งออกไฟล์ CSV (Power BI / Tableau)**
+   - สร้างรายงานสรุปประจำสัปดาห์พร้อมคำนวณเวลาที่ประหยัดได้ (Hours Saved) และพิมพ์เป็น PDF ได้ทันที
+   - ดาวน์โหลดไฟล์ CSV ทุกตาราง (`tickets`, `room_bookings`, `attendance_logs`, `parking_slots`, `pantry_inventory`, `employees`) เพื่อนำไปทำ Dashboard ต่อได้ทันที
+6. **ระบบเข้าสู่ระบบ (Login) และสลับภาษา ไทย / อังกฤษ**
+   - รองรับบัญชีแอดมิน HR Ops และบัญชีพนักงานทั่วไป พร้อมปุ่มสลับภาษา TH / EN
+
+---
+
+## โครงสร้างการทำงานของระบบ
 
 ```mermaid
 flowchart LR
-    UI["Infographic Cockpit UI (TH/EN)"] <--> API["Flask REST API + Auth"]
-    API <--> DB[("SQLite Star-Schema DB")]
-    API --> AI["Gemini Free API / Offline SQL & SOP"]
-    API --> BOT["SLA Escalation & Pantry Auto-Restock"]
-    DB --> BI["CSV Export -> Power BI & Tableau"]
+    UI["หน้าเว็บ Cockpit (ไทย / อังกฤษ)"] <--> API["Flask REST API + Login"]
+    API <--> DB[("ฐานข้อมูล SQLite (Star Schema)")]
+    API --> AI["AI ถามข้อมูล SQL & คู่มือ SOP (Gemini / Offline)"]
+    API --> BOT["บอทตามงาน SLA & เปิดใบเบิก Pantry อัตโนมัติ"]
+    DB --> BI["ส่งออก CSV -> Power BI & Tableau"]
 ```
 
 ---
 
-## Quick Start
+## วิธีรันระบบบนเครื่องของคุณ
 
 ```bash
 pip install -r requirements.txt
 python app.py
 ```
 
-Open **http://127.0.0.1:5050**
+เปิดเบราว์เซอร์ไปที่ **http://127.0.0.1:5050**
 
-### Demo Accounts (Password: `demo1234`)
-* **HR Ops Admin:** `pimchanok@company.co.th`
-* **Employee:** `nattapong@company.co.th`
+### บัญชีทดลองใช้งาน (รหัสผ่าน: `demo1234`)
+* **แอดมิน HR Ops:** `pimchanok@company.co.th`
+* **พนักงานทั่วไป:** `nattapong@company.co.th`
 
-### Optional Free Gemini API Key
-Click **AI Key** in the top bar and paste a free key from [Google AI Studio](https://aistudio.google.com/apikey), or leave blank to use Offline Mode.
+### การเชื่อมต่อ Gemini API ฟรี (ไม่บังคับ)
+กดปุ่ม **AI Key** มุมขวาบนของเว็บ แล้วนำคีย์ฟรีจาก [Google AI Studio](https://aistudio.google.com/apikey) มาวางเพื่อเปิดใช้งาน Gemini Flash (หากไม่ใส่ ระบบจะทำงานในโหมด Offline ได้ตามปกติ)
